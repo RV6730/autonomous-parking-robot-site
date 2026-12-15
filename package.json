@@ -1,0 +1,17 @@
+{
+  "name": "autonomous-parking-robot-site",
+  "version": "1.0.0",
+  "description": "Interactive 3D guide, component cost optimizer, wiring blueprint, and use-case showcase for an ESP32 Autonomous Self-Parking Robot.",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "keywords": [
+    "esp32",
+    "autonomous-parking",
+    "robotics",
+    "threejs",
+    "smart-parking"
+  ],
+  "license": "MIT"
+}

@@ -1,0 +1,451 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ESP32 Autonomous Parking Robot — 3D Blueprint, Low-Cost BOM &amp; Use Cases</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="navbar">
+    <div class="container nav-inner">
+      <div class="brand">
+        <span class="brand-badge">3D</span>
+        <span>ESP32 AutoPark Studio</span>
+      </div>
+      <nav class="nav-links">
+        <a href="#repo-analysis">Repo Blueprint</a>
+        <a href="#explorer-3d">3D Interactive Model</a>
+        <a href="#renders-3d">3D Renders</a>
+        <a href="#components-bom">Components &amp; Cost</a>
+        <a href="#wiring-placement">Placement &amp; Wiring</a>
+        <a href="#use-cases">Use Cases</a>
+      </nav>
+      <a href="#components-bom" class="btn btn-primary">Build Calculator</a>
+    </div>
+  </header>
+
+  <main>
+    <!-- Hero & Reference Repo Breakdown -->
+    <section id="repo-analysis" class="hero">
+      <div class="container hero-grid">
+        <div>
+          <div class="pill">Reference Architecture: saathvik-19/self-parkingcar</div>
+          <h1>Build a Low-Cost <span>ESP32 Autonomous Parking Robot</span> in 3D</h1>
+          <p>
+            Complete engineering blueprint based on the dual-ESP32 Wi-Fi Smart Parking Lot architecture—upgraded for higher turning precision, zero-divider 3.3V options, lower voltage drop, and interactive 3D assembly placement.
+          </p>
+          <div class="hero-actions">
+            <a href="#explorer-3d" class="btn btn-primary">Launch 3D Explorer</a>
+            <a href="#components-bom" class="btn">Compare Low-Cost Parts</a>
+            <a href="https://github.com/saathvik-19/self-parkingcar" target="_blank" rel="noopener noreferrer" class="btn">View Source Repo ↗</a>
+          </div>
+          <div class="stat-row">
+            <div class="stat-box">
+              <div class="val" id="hero-cost">~₹1,550</div>
+              <div class="lbl">Full Dual-ESP32 System</div>
+            </div>
+            <div class="stat-box">
+              <div class="val">No Router</div>
+              <div class="lbl">Direct ESP32 AP Wi-Fi</div>
+            </div>
+            <div class="stat-box">
+              <div class="val">~75% Cheaper</div>
+              <div class="lbl">vs. RPi + LiDAR Builds</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card repo-card">
+          <h3>
+            <span>How the Reference Repo Works</span>
+            <span class="tag tag-cyan">2× ESP32 Wi-Fi</span>
+          </h3>
+          <p style="font-size:0.88rem;color:var(--text-muted);">
+            The <strong>Lot ESP32</strong> creates Wi-Fi AP <code>VIT-SmartParking</code> (<code>192.168.4.1</code>), monitors 3 ceiling bay sensors + 1 entry sensor, and serves a live web dashboard. The <strong>Car ESP32</strong> joins over HTTP and executes:
+          </p>
+          <div class="repo-flow">
+            <span class="flow-step">CONNECTING</span>
+            <span class="flow-step">→ APPROACH_GATE</span>
+            <span class="flow-step">→ AT_GATE</span>
+            <span class="flow-step">→ GOTO_SLOT</span>
+            <span class="flow-step">→ VERIFY (Servo)</span>
+            <span class="flow-step">→ TURN 90°</span>
+            <span class="flow-step">→ PARKED</span>
+          </div>
+          <ul class="repo-list">
+            <li><strong>Distance-Mapped Route:</strong> Uses front ultrasonic readings against a fixed end wall instead of blind timers so forward stops don't drift with battery voltage.</li>
+            <li><strong>Ceiling Height-Band Filtering:</strong> Lot ESP32 checks a <code>2–8 cm</code> car roof band from a <code>12 cm</code> gantry with <code>1 cm</code> hysteresis to eliminate flicker.</li>
+            <li><strong>Key Repo Limits Solved Here:</strong> Timed 90° turns drift as batteries drain, L298N wastes ~2V as heat, and 5V HC-SR04 needs 1kΩ/2kΩ dividers—our Recommended Upgrade tier fixes all three for under ₹250 ($3).</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- Interactive 3D CAD Explorer & Simulator -->
+    <section id="explorer-3d">
+      <div class="container">
+        <div class="section-head">
+          <div>
+            <h2>Interactive 3D CAD Explorer &amp; Parking Simulator</h2>
+            <p>Drag to orbit, scroll to zoom, toggle <strong>Exploded 3D</strong> to inspect every layer, click any part to see where it mounts, or run the live autonomous parking simulation.</p>
+          </div>
+        </div>
+
+        <div class="viewer-layout">
+          <div class="card viewport-card">
+            <div class="viewport-toolbar">
+              <div class="toolbar-group">
+                <button class="btn active" id="btn-scene-car">Robot Car 3D</button>
+                <button class="btn" id="btn-scene-lot">Full Smart Lot 3D</button>
+              </div>
+              <div class="toolbar-group">
+                <button class="btn" id="btn-explode">Explode Layers</button>
+                <button class="btn btn-success" id="btn-simulate">▶ Simulate Auto-Park</button>
+                <button class="btn" id="btn-reset-cam">Reset View</button>
+              </div>
+            </div>
+            <div id="three-container">
+              <div class="viewport-hud">
+                <div class="hud-pill" id="sim-status">State: IDLE — Drag to rotate · Click any 3D component</div>
+                <div class="hud-pill">Dimensions: 20 × 20 cm Car · L-Shaped 3-Bay Lot</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="card inspector-card">
+            <div>
+              <span class="tag tag-emerald">3D Component Placement Inspector</span>
+              <h3 style="margin-top:8px;font-size:1.1rem;">Select a Component in 3D or Below</h3>
+              <div class="part-chips" id="part-chips"></div>
+            </div>
+
+            <div class="inspector-detail" id="inspector-detail">
+              <h4 id="part-title">ESP32 DevKit v1 (30-Pin)</h4>
+              <p id="part-desc" style="font-size:0.88rem;color:var(--text-muted);"></p>
+              <div class="meta-grid">
+                <div class="meta-item">
+                  <span>Mounting Location</span>
+                  <strong id="part-location">Center Top Deck</strong>
+                </div>
+                <div class="meta-item">
+                  <span>Estimated Cost</span>
+                  <strong id="part-cost">₹320 ($4.00)</strong>
+                </div>
+                <div class="meta-item">
+                  <span>GPIO / Pins Used</span>
+                  <strong id="part-pins">25, 26, 27, 32, 33, 13, 18, 19, 34</strong>
+                </div>
+                <div class="meta-item">
+                  <span>Why It Wins</span>
+                  <strong id="part-why">Built-in Wi-Fi + 16 PWM</strong>
+                </div>
+              </div>
+            </div>
+
+            <div style="font-size:0.82rem;color:var(--text-muted);">
+              <strong>Pro Tip:</strong> Notice in <code>parking_car.ino</code> that the servo uses Timer 0 while L298N PWM uses Timer 3 (channels 6 &amp; 7) to prevent LEDC timer collisions.
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Generated 3D Engineering Renders -->
+    <section id="renders-3d">
+      <div class="container">
+        <div class="section-head">
+          <div>
+            <h2>3D Assembly &amp; Smart Lot Architecture Renders</h2>
+            <p>High-resolution 3D engineering views showing exact physical layout, vertical layer stack, and dual-ESP32 smart parking geometry. Click any render to zoom.</p>
+          </div>
+        </div>
+
+        <div class="gallery-grid">
+          <article class="card gallery-card">
+            <div class="gallery-img-wrap" data-caption="3D Assembled Robot Car — Front SG90 + HC-SR04 head, center ESP32 DevKit, rear motor driver &amp; 2× 18650 battery pack">
+              <img src="assets/robot_3d_assembled.jpg" alt="3D isometric render of assembled ESP32 4WD autonomous parking robot" />
+              <span class="zoom-badge">🔍 Zoom 3D</span>
+            </div>
+            <div class="gallery-body">
+              <h3>1. Full Assembled 3D Robot Car</h3>
+              <p>Shows the balanced 20×20 cm weight distribution: heavy 2× 18650 cells over the rear axle, ESP32 on the vibration-damped center breadboard, and the SG90 + HC-SR04 scanner centered on the front overhang.</p>
+            </div>
+          </article>
+
+          <article class="card gallery-card">
+            <div class="gallery-img-wrap" data-caption="3D Exploded Layer Stack — Bottom drivetrain, middle chassis deck with brass standoffs, top control &amp; sensing electronics">
+              <img src="assets/robot_3d_exploded.jpg" alt="3D exploded assembly diagram of ESP32 autonomous parking robot" />
+              <span class="zoom-badge">🔍 Zoom 3D</span>
+            </div>
+            <div class="gallery-body">
+              <h3>2. Exploded 3D Layer Stack</h3>
+              <p>Separates the 3 mechanical/electrical layers: <strong>Bottom</strong> (4× yellow TT motors + 65 mm wheels + battery tray), <strong>Middle</strong> (chassis plate + M3 brass standoffs), and <strong>Top</strong> (ESP32, driver, optional MPU6050 gyro, servo, ultrasonic).</p>
+            </div>
+          </article>
+
+          <article class="card gallery-card">
+            <div class="gallery-img-wrap" data-caption="3D Smart Parking Lot System — Entry ultrasonic gate, Lot Controller ESP32, overhead 12 cm gantry with 3 ceiling sensors &amp; status LEDs">
+              <img src="assets/smart_lot_3d_system.jpg" alt="3D isometric render of Wi-Fi smart parking lot with gantry sensors and ESP32 robot" />
+              <span class="zoom-badge">🔍 Zoom 3D</span>
+            </div>
+            <div class="gallery-body">
+              <h3>3. 3D Smart Lot &amp; Gantry Layout</h3>
+              <p>Illustrates the L-shaped lot geometry: entry ultrasonic mounted on the left gate wall, Lot ESP32 hosting Wi-Fi, and a 12 cm overhead gantry holding 3 downward-facing ultrasonic sensors + Green/Red bay LEDs.</p>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- Components, Cost Calculator & Why Better/Cheaper -->
+    <section id="components-bom">
+      <div class="container">
+        <div class="section-head">
+          <div>
+            <h2>Recommended Components, Cost &amp; Why It Beats Alternatives</h2>
+            <p>Choose your build tier and currency to see exact costs, component substitutions that slash voltage loss and wiring complexity, and side-by-side benchmarks.</p>
+          </div>
+        </div>
+
+        <div class="card controls-bar">
+          <div class="tier-tabs">
+            <button class="btn active" data-tier="recommended">★ Recommended Precision (~₹1,950)</button>
+            <button class="btn" data-tier="budget">Ultra-Budget Car+Lot (~₹1,550)</button>
+            <button class="btn" data-tier="repo">Repo Exact Baseline (~₹1,820)</button>
+          </div>
+          <div class="toggle-group">
+            <span style="font-size:0.84rem;color:var(--text-muted);">Currency:</span>
+            <button class="btn active" data-currency="INR">INR (₹)</button>
+            <button class="btn" data-currency="USD">USD ($)</button>
+          </div>
+        </div>
+
+        <div class="bom-layout">
+          <div class="card table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Subsystem</th>
+                  <th>Recommended Part</th>
+                  <th>Qty</th>
+                  <th>Est. Cost</th>
+                  <th>Where Mounted</th>
+                  <th>Why Better &amp; Lower Cost</th>
+                </tr>
+              </thead>
+              <tbody id="bom-tbody"></tbody>
+            </table>
+          </div>
+
+          <div class="card summary-box">
+            <span class="tag tag-cyan">Live Cost Estimator</span>
+            <div class="total-price" id="bom-total">₹1,950</div>
+            <div style="font-size:0.84rem;color:var(--text-muted);" id="bom-subtitle">Includes Car + Smart Parking Lot Controller</div>
+
+            <div class="addon-list">
+              <label class="addon-item">
+                <div>
+                  <strong>Include Lot Controller ESP32 &amp; 4 Sensors</strong>
+                  <div style="font-size:0.77rem;color:var(--text-muted);">Uncheck if building only the robot car</div>
+                </div>
+                <input type="checkbox" id="opt-lot" checked />
+              </label>
+              <label class="addon-item">
+                <div>
+                  <strong>Add MPU6050 6-Axis Gyroscope</strong>
+                  <div style="font-size:0.77rem;color:var(--text-muted);">Eliminates 90° turn drift on low battery</div>
+                </div>
+                <input type="checkbox" id="opt-gyro" checked />
+              </label>
+              <label class="addon-item">
+                <div>
+                  <strong>Add 2× Optical Speed Encoders</strong>
+                  <div style="font-size:0.77rem;color:var(--text-muted);">Closed-loop wheel distance odometry</div>
+                </div>
+                <input type="checkbox" id="opt-encoders" />
+              </label>
+            </div>
+
+            <div style="padding:12px;border-radius:10px;background:rgba(16,185,129,0.09);border:1px solid rgba(16,185,129,0.25);font-size:0.83rem;">
+              <strong style="color:var(--emerald);">Savings vs. Conventional Builds:</strong>
+              <p style="margin-top:4px;color:var(--text-muted);" id="savings-note">
+                Saves ~₹5,800 ($70+) compared to Raspberry Pi + RPLIDAR builds and ~₹450 vs. Arduino Uno + ESP8266 + HC-05 stacks.
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Comparison Charts -->
+        <div class="comparison-grid">
+          <div class="card comp-card">
+            <h4>Controller Cost &amp; Integration Comparison</h4>
+            <div class="bar-row">
+              <div class="bar-label"><span><strong>ESP32 DevKit v1 (Recommended)</strong> — Wi-Fi + BLE + 16 PWM</span><span>₹320 ($4)</span></div>
+              <div class="bar-track"><div class="bar-fill" style="width:18%;background:var(--emerald);"></div></div>
+            </div>
+            <div class="bar-row">
+              <div class="bar-label"><span>Arduino Uno + HC-05 + ESP8266 (Legacy 3-board stack)</span><span>₹780 ($9.50)</span></div>
+              <div class="bar-track"><div class="bar-fill" style="width:45%;background:var(--amber);"></div></div>
+            </div>
+            <div class="bar-row">
+              <div class="bar-label"><span>Raspberry Pi 4 (Overkill power draw + SD card + 5V/3A)</span><span>₹4,800 ($58)</span></div>
+              <div class="bar-track"><div class="bar-fill" style="width:95%;background:var(--rose);"></div></div>
+            </div>
+          </div>
+
+          <div class="card comp-card">
+            <h4>Motor Driver Voltage Loss &amp; Efficiency</h4>
+            <div class="bar-row">
+              <div class="bar-label"><span><strong>TB6612FNG / MX1508 (MOSFET)</strong> — ~0.3V drop, tiny &amp; cool</span><span>94% Eff.</span></div>
+              <div class="bar-track"><div class="bar-fill" style="width:94%;background:var(--emerald);"></div></div>
+            </div>
+            <div class="bar-row">
+              <div class="bar-label"><span>L298N (Bipolar BJT) — ~2.0V drop wasted as heat, bulky</span><span>72% Eff.</span></div>
+              <div class="bar-track"><div class="bar-fill" style="width:72%;background:var(--amber);"></div></div>
+            </div>
+            <div class="bar-row">
+              <div class="bar-label"><span>L293D Shield — 0.6A limit stalls 4× TT motors under load</span><span>58% Eff.</span></div>
+              <div class="bar-track"><div class="bar-fill" style="width:58%;background:var(--rose);"></div></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Placement & Pinout Wiring -->
+    <section id="wiring-placement">
+      <div class="container">
+        <div class="section-head">
+          <div>
+            <h2>Component Placement &amp; Exact ESP32 Wiring Guide</h2>
+            <p>Pinouts directly aligned with <code>saathvik-19/self-parkingcar</code> (avoiding boot-strap pins 0, 2, 12, 15 and flash pins 6–11) plus I2C pins for the optional MPU6050 upgrade.</p>
+          </div>
+        </div>
+
+        <div class="wiring-grid">
+          <div class="card">
+            <div class="toolbar-group" style="margin-bottom:14px;">
+              <button class="btn active" data-wiring="car">Car ESP32 Pinout</button>
+              <button class="btn" data-wiring="lot">Lot Controller ESP32 Pinout</button>
+              <button class="btn" data-wiring="upgrade">Upgrades (TB6612 + MPU6050)</button>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>ESP32 GPIO</th>
+                    <th>Connected To</th>
+                    <th>Signal / Voltage Note</th>
+                  </tr>
+                </thead>
+                <tbody id="wiring-tbody"></tbody>
+              </table>
+            </div>
+            <div class="warning-banner">
+              <strong>⚠ 3.3V Protection Rule:</strong> Standard HC-SR04 sensors output <strong>5V on ECHO</strong>, which can burn ESP32 GPIO pins. Wire ECHO through a <strong>1 kΩ</strong> resistor to GPIO and a <strong>2 kΩ</strong> resistor from GPIO to GND (drops 5V → 3.33V)—or use native 3.3V-compatible <strong>HC-SR04P</strong> modules.
+            </div>
+          </div>
+
+          <div class="placement-zones">
+            <div class="zone-box">
+              <h4>1. Front Overhang — SG90 Servo + HC-SR04</h4>
+              <p>Mount the SG90 horn flush at front-center, 4–6 cm off the floor so the ultrasonic cone stays parallel to the corridor walls and cleanly sweeps left/right (<code>SERVO_SIDE</code>) to verify slot openings.</p>
+            </div>
+            <div class="zone-box">
+              <h4>2. Center Deck — ESP32 + MPU6050 + Driver</h4>
+              <p>Place the ESP32 on a mini breadboard in the center with the Wi-Fi PCB antenna facing forward/clear of metal. Keep the MPU6050 flat near the wheelbase center so yaw Z-axis integration matches the turning pivot.</p>
+            </div>
+            <div class="zone-box">
+              <h4>3. Rear Bay — 2× 18650 Holder + Buck Converter</h4>
+              <p>Position the dual 18650 pack over the rear wheels for traction. Add a 470–1000 µF capacitor across 5V &amp; GND near the servo to prevent ESP32 brownout resets during sudden turns.</p>
+            </div>
+            <div class="zone-box">
+              <h4>4. Smart Lot Gantry &amp; Entry Gate</h4>
+              <p>Mount the 3 slot ultrasonic sensors on an overhead gantry at <strong>12 cm height</strong> (footprint ≈ 6.4 cm circle) spaced ≥6.7 cm apart, and the entry sensor on the left wall looking across the gate line.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Use Cases -->
+    <section id="use-cases">
+      <div class="container">
+        <div class="section-head">
+          <div>
+            <h2>Real-World Use Cases &amp; Applications</h2>
+            <p>The exact same V2I (Vehicle-to-Infrastructure) ESP32 Wi-Fi dispatch + local ultrasonic verification architecture scales directly to practical robotics and smart-city deployments.</p>
+          </div>
+        </div>
+
+        <div class="usecase-grid">
+          <div class="card usecase-card">
+            <div class="usecase-icon">🏢</div>
+            <h3>Smart Multi-Level Parking Garages</h3>
+            <p>Overhead ultrasonic/ToF nodes report real-time bay occupancy to a central controller that dispatches incoming autonomous shuttles or guides human drivers to the nearest free slot, cutting idle cruising emissions by up to 30%.</p>
+            <span class="tag tag-cyan">V2I Slot Dispatch</span>
+          </div>
+
+          <div class="card usecase-card">
+            <div class="usecase-icon">📦</div>
+            <h3>Warehouse Micro-Fulfillment AGVs</h3>
+            <p>Low-cost differential-drive bots navigate straight warehouse aisles using wall-distance references and turn precisely into charging or pallet-pickup bays without expensive floor-embedded magnetic tape.</p>
+            <span class="tag tag-emerald">Corridor + Bay Docking</span>
+          </div>
+
+          <div class="card usecase-card">
+            <div class="usecase-icon">⚡</div>
+            <h3>EV Wireless Charging Alignment</h3>
+            <p>Electric vehicles or autonomous carts need centimeter-level alignment over inductive charging pads. Dual-axis ultrasonic + IMU feedback automates the final slow creep into the charging bay.</p>
+            <span class="tag tag-amber">Precision Creep</span>
+          </div>
+
+          <div class="card usecase-card">
+            <div class="usecase-icon">🏥</div>
+            <h3>Hospital &amp; Lab Delivery Bots</h3>
+            <p>Autonomous medicine or linen carts traverse straight corridors and self-park into designated room alcoves or sanitization docks using local Wi-Fi AP handshakes without touching hospital IT networks.</p>
+            <span class="tag tag-cyan">Isolated Wi-Fi AP</span>
+          </div>
+
+          <div class="card usecase-card">
+            <div class="usecase-icon">🎓</div>
+            <h3>STEM &amp; University Fleet Testbeds</h3>
+            <p>At ~₹1,550–₹1,950 per full setup, engineering teams can build 5–10 coordinating ESP32 cars for multi-agent scheduling, deadlock avoidance, and sensor-fusion research on a shoestring budget.</p>
+            <span class="tag tag-emerald">Sub-$25 Per Node</span>
+          </div>
+
+          <div class="card usecase-card">
+            <div class="usecase-icon">🚗</div>
+            <h3>Automated Valet Prototyping</h3>
+            <p>Demonstrates drop-off gate handoff (`arrived` → `GO:n` → `parked`), independent ceiling-sensor verification, and remote `Release` exit sequencing for smart-mobility hackathons and capstones.</p>
+            <span class="tag tag-amber">End-to-End Valet Flow</span>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="container">
+      Built for your ESP32 Autonomous Parking Robot project · Inspired by <a href="https://github.com/saathvik-19/self-parkingcar" target="_blank" rel="noopener noreferrer">saathvik-19/self-parkingcar</a> · Interactive 3D CAD &amp; Cost Optimizer
+    </div>
+  </footer>
+
+  <!-- Lightbox Modal -->
+  <div class="modal" id="img-modal">
+    <div class="modal-content">
+      <img id="modal-img" src="" alt="Zoomed 3D Render" />
+      <div class="modal-caption">
+        <span id="modal-caption-text" style="font-size:0.9rem;color:#cbd5e1;"></span>
+        <button class="btn" id="modal-close">Close ✕</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Three.js r147 UMD + OrbitControls (works over both http:// and file://) -->
+  <script src="https://unpkg.com/three@0.147.0/build/three.min.js"></script>
+  <script src="https://unpkg.com/three@0.147.0/examples/js/controls/OrbitControls.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
