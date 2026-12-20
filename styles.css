@@ -683,6 +683,158 @@ tbody tr:hover {
   font-size: 0.85rem;
 }
 
+/* Interactive Assembly Manual */
+.manual-topbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  margin-bottom: 18px;
+  padding: 16px 20px;
+}
+
+.manual-progress-wrap {
+  min-width: 240px;
+  flex: 1;
+  max-width: 360px;
+}
+
+.manual-progress-label {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.82rem;
+  color: var(--text-muted);
+  margin-bottom: 6px;
+}
+
+.manual-progress-track {
+  height: 9px;
+  border-radius: 999px;
+  background: rgba(148, 163, 184, 0.16);
+  overflow: hidden;
+}
+
+.manual-progress-fill {
+  height: 100%;
+  width: 0%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--cyan), var(--emerald));
+  transition: width 0.25s ease;
+}
+
+.manual-tools-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 12px;
+  margin-bottom: 20px;
+}
+
+.tool-pill-card {
+  padding: 12px 14px;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: rgba(15, 23, 42, 0.72);
+  font-size: 0.84rem;
+}
+
+.tool-pill-card strong {
+  display: block;
+  color: var(--cyan);
+  margin-bottom: 2px;
+}
+
+.manual-steps-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 16px;
+}
+
+.step-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  transition: border-color 0.2s, opacity 0.2s;
+}
+
+.step-card.completed {
+  border-color: rgba(16, 185, 129, 0.45);
+  background: rgba(16, 185, 129, 0.05);
+}
+
+.step-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.step-title-wrap {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.step-num {
+  width: 30px;
+  height: 30px;
+  flex-shrink: 0;
+  border-radius: 8px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 800;
+  font-size: 0.85rem;
+  background: rgba(56, 189, 248, 0.16);
+  color: var(--cyan);
+  border: 1px solid rgba(56, 189, 248, 0.3);
+}
+
+.step-card.completed .step-num {
+  background: rgba(16, 185, 129, 0.2);
+  color: var(--emerald);
+  border-color: rgba(16, 185, 129, 0.4);
+}
+
+.step-check-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.8rem;
+  color: var(--text-muted);
+  cursor: pointer;
+  user-select: none;
+}
+
+.step-check-label input {
+  width: 16px;
+  height: 16px;
+  accent-color: var(--emerald);
+  cursor: pointer;
+}
+
+.step-body {
+  font-size: 0.87rem;
+  color: var(--text-muted);
+}
+
+.step-bullets {
+  padding-left: 18px;
+  display: grid;
+  gap: 5px;
+  font-size: 0.85rem;
+  color: #cbd5e1;
+}
+
+.step-tip {
+  padding: 9px 11px;
+  border-radius: 8px;
+  background: rgba(30, 41, 59, 0.55);
+  border-left: 3px solid var(--amber);
+  font-size: 0.8rem;
+  color: #fde68a;
+}
+
 /* Use Cases */
 .usecase-grid {
   display: grid;
@@ -773,8 +925,12 @@ footer {
   .viewer-layout,
   .bom-layout,
   .wiring-grid,
-  .comparison-grid {
+  .comparison-grid,
+  .manual-steps-grid {
     grid-template-columns: 1fr;
+  }
+  .manual-tools-grid {
+    grid-template-columns: repeat(2, 1fr);
   }
   .gallery-grid,
   .usecase-grid {
@@ -785,7 +941,8 @@ footer {
 @media (max-width: 680px) {
   .gallery-grid,
   .usecase-grid,
-  .stat-row {
+  .stat-row,
+  .manual-tools-grid {
     grid-template-columns: 1fr;
   }
   .nav-links {

@@ -193,6 +193,247 @@ function renderWiring(tab) {
   `).join('');
 }
 
+// ---------------- 3B. INTERACTIVE ASSEMBLY MANUAL -----------------------
+const ASSEMBLY_STEPS = [
+  {
+    num: 1,
+    phase: 'car',
+    badge: 'Car · Mechanical',
+    title: 'Mount 4× TT Gear Motors & Wheels onto Bottom Chassis',
+    desc: 'Build a rigid, balanced 20 × 20 cm drivetrain base first before placing any electronics.',
+    bullets: [
+      'Attach the 4 yellow TT gear motors to the underside corners using T-brackets and M3 bolts (or zip ties / hot glue on cardboard).',
+      'Ensure all 4 motor shafts align squarely and point outward at 90° to the chassis centerline.',
+      'Press the 4× 65 mm rubber wheels firmly onto the D-shafts leaving ~3 mm clearance from the chassis edge.',
+      'Install 4× M3 brass standoffs at the corners if building a two-layer acrylic deck.'
+    ],
+    tip: 'Pair Left-Front + Left-Rear motors in parallel (and Right-Front + Right-Rear in parallel). Verify both motors on a side spin the same direction using a single 3.7V cell before locking wires.'
+  },
+  {
+    num: 2,
+    phase: 'car',
+    badge: 'Car · Power Base',
+    title: 'Mount 2× 18650 Battery Holder & Power Switch at Rear',
+    desc: 'Place the heaviest part over the rear axle for better skid-steer traction and stability.',
+    bullets: [
+      'Secure the 2× 18650 holder at the rear bay using M3 screws or heavy-duty foam tape (cells NOT inserted yet).',
+      'Wire a toggle SPST switch inline on the battery positive (+7.4V) lead.',
+      'If using the LM2596 5V buck converter upgrade, mount it beside the battery holder and pre-adjust its potentiometer to 5.00V with a multimeter before connecting the ESP32.'
+    ],
+    tip: 'Never connect 7.4V directly to ESP32 3V3 or GPIO pins. Always verify the buck converter output reads 5.0V with a multimeter first.'
+  },
+  {
+    num: 3,
+    phase: 'car',
+    badge: 'Car · Drivetrain',
+    title: 'Mount & Wire Motor Driver (TB6612FNG / MX1508 / L298N)',
+    desc: 'Position the motor driver at the rear-center top deck close to the battery and motor leads.',
+    bullets: [
+      'Connect Left motor pair to OUT1 / OUT2 (or AO1 / AO2 on TB6612FNG) and Right pair to OUT3 / OUT4 (BO1 / BO2).',
+      'If using L298N: REMOVE the ENA and ENB jumper caps so ESP32 GPIO 25 and GPIO 13 can control PWM speed.',
+      'Connect battery +7.4V (after switch) to L298N 12V/VM terminal and battery − to driver GND.',
+      'Run a dedicated common GND wire from the motor driver GND to the ESP32 breadboard GND rail.'
+    ],
+    tip: 'If a side spins backward during the motor test, simply swap that side’s two motor wires at OUT1/OUT2 (or OUT3/OUT4)—no code change needed.'
+  },
+  {
+    num: 4,
+    phase: 'car',
+    badge: 'Car · Brain & IMU',
+    title: 'Place ESP32 DevKit & Optional MPU6050 on Center Deck',
+    desc: 'Mount the microcontroller away from motor EMI and give the Wi-Fi PCB antenna clear air.',
+    bullets: [
+      'Press the 30-pin ESP32 DevKit v1 onto a mini breadboard mounted in the center of the top deck.',
+      'Wire driver control pins: ENA→GPIO 25, IN1→26, IN2→27, IN3→32, IN4→33, ENB→13.',
+      'If adding MPU6050 (recommended): mount it flat at the exact wheelbase center and wire VCC→3.3V, GND→GND, SDA→GPIO 21, SCL→GPIO 22.'
+    ],
+    tip: 'Avoid ESP32 strapping pins (GPIO 0, 2, 12, 15) and flash pins (6–11) so the board always boots cleanly and flashes reliably.'
+  },
+  {
+    num: 5,
+    phase: 'car',
+    badge: 'Car · Front Pan',
+    title: 'Mount Front SG90 Servo & Center the Horn',
+    desc: 'The servo turns the ultrasonic sensor 90° to verify the open parking bay before turning.',
+    bullets: [
+      'Flash servo_sweep_test or set SERVO_FORWARD (90°) first so the SG90 moves to its exact center position.',
+      'Mount the SG90 vertically at the front bumper center overhang (4–6 cm off the floor).',
+      'Press the straight servo horn onto the spline pointing straight ahead, then secure with the tiny center screw.',
+      'Wire SG90 Signal (orange/yellow) → GPIO 18, Red → 5V, Brown → GND.'
+    ],
+    tip: 'Place a 470–1000 µF electrolytic capacitor across the 5V and GND rails right next to the servo (long leg = +, stripe = −) to stop ESP32 brownout resets.'
+  },
+  {
+    num: 6,
+    phase: 'car',
+    badge: 'Car · Sensing',
+    title: 'Attach HC-SR04 / HC-SR04P Ultrasonic & Build Echo Divider',
+    desc: 'Mount the dual-transducer sensor onto the servo horn facing cleanly down the corridor.',
+    bullets: [
+      'Mount the HC-SR04 bracket onto the centered SG90 horn using zip ties or hot glue so the transducers sit parallel to the floor.',
+      'Wire VCC → 5V (or 3.3V if using HC-SR04P), GND → GND, TRIG → GPIO 19.',
+      'For standard 5V HC-SR04: build the 1 kΩ + 2 kΩ resistor divider on the breadboard: ECHO → 1 kΩ → GPIO 34, and 2 kΩ from GPIO 34 → GND.'
+    ],
+    tip: 'Do NOT skip the voltage divider on a 5V HC-SR04—GPIO 34 is 3.3V-only and will degrade or fail if fed 5V directly.'
+  },
+  {
+    num: 7,
+    phase: 'car',
+    badge: 'Car · Dress',
+    title: 'Cable Management & Center-of-Gravity Check',
+    desc: 'Tidy jumpers prevent snags on wheels or interference with the sweeping servo.',
+    bullets: [
+      'Bundle motor and power wires under the chassis slots or along the deck edges with zip ties.',
+      'Leave gentle slack on the 4-wire ultrasonic ribbon so the SG90 sweeps freely from 0° to 180° without pulling pins loose.',
+      'Lift the car from the center—it should sit level with slight rear bias for wheel traction.'
+    ],
+    tip: 'Keep ultrasonic jumper wires away from the ESP32 PCB antenna end to preserve full Wi-Fi range.'
+  },
+  {
+    num: 8,
+    phase: 'lot',
+    badge: 'Lot · Structure',
+    title: 'Construct L-Shaped Corridor & 3-Bay Parking Model',
+    desc: 'Build the miniature parking lot board to match the firmware’s distance-mapped geometry.',
+    bullets: [
+      'Lay out a straight corridor ending at a flat end wall (used by the car’s front ultrasonic sensor as its longitudinal zero reference).',
+      'Build 3 perpendicular parking bays on the right side (Slot 1 closest to gate), each ~20 cm wide with low divider walls.',
+      'Mark the Gate Line across the corridor behind Slot 1 and leave a ~24–30 cm wide driving corridor.'
+    ],
+    tip: 'Use matte cardboard or foamboard for walls—glossy curved surfaces deflect ultrasonic echoes away at shallow angles.'
+  },
+  {
+    num: 9,
+    phase: 'lot',
+    badge: 'Lot · Gantry',
+    title: 'Assemble 12 cm Overhead Gantry & Mount 4× Lot Sensors',
+    desc: 'Ceiling sensors verify occupancy independently from above using a height-band filter.',
+    bullets: [
+      'Build an overhead gantry spanning all 3 bays at exactly 12 cm above the floor (cone footprint ≈ 6.4 cm; space slot centers ≥ 6.7 cm apart).',
+      'Mount 3 HC-SR04 sensors facing straight down over the center of Bays 1, 2, and 3, plus 3 status LEDs (with 220 Ω resistors).',
+      'Mount the 4th Entry HC-SR04 on the LEFT wall at the gate line looking horizontally across the lane.'
+    ],
+    tip: 'If mounting the gantry higher than 12 cm, slide small cardboard tubes (~3 cm long) over the ultrasonic barrels to narrow the acoustic beam.'
+  },
+  {
+    num: 10,
+    phase: 'lot',
+    badge: 'Lot · Controller',
+    title: 'Wire Lot Controller ESP32 & 4× Echo Dividers',
+    desc: 'Connect all 4 lot sensors and 3 status LEDs to the second ESP32 DevKit.',
+    bullets: [
+      'Wire Entry (TRIG 13 / ECHO 22) and Slots 1–3 (TRIG 27, 26, 14 / ECHO 35, 23, 34).',
+      'Put a 1 kΩ + 2 kΩ voltage divider on ALL FOUR ECHO lines (unless using 3.3V HC-SR04P).',
+      'Wire Slot 1–3 status LEDs to GPIO 25, 33, 32 via 220–330 Ω resistors to GND.',
+      'Power the Lot ESP32 via USB 5V (feeds sensor VCC from VIN).'
+    ],
+    tip: 'Test the Lot ESP32 alone first by connecting your phone to Wi-Fi "VIT-SmartParking" (pass: park1234) and opening http://192.168.4.1.'
+  },
+  {
+    num: 11,
+    phase: 'test',
+    badge: 'Test · Smoke Check',
+    title: 'Multimeter Check, Firmware Flash & Wheels-Up Motor Test',
+    desc: 'Verify voltages and motor directions safely with the wheels off the table.',
+    bullets: [
+      'With cells removed, check continuity between 5V/3.3V and GND to ensure zero dead shorts.',
+      'Insert charged 18650 cells, flip power switch ON, and verify 5.0V at VIN and 3.3V at the ESP32 3V3 pin.',
+      'Prop the car on a box so all 4 wheels spin in mid-air and flash step1_motor_test.ino to confirm Forward, Reverse, Left, and Right directions.'
+    ],
+    tip: 'If ESP32 resets when motors start, check battery charge (>7.4V) and confirm the 470 µF capacitor + separate 5V buck/power bank are connected.'
+  },
+  {
+    num: 12,
+    phase: 'test',
+    badge: 'Test · Calibration',
+    title: 'Calibrate Distances, Servo Angles & 90° Turn Trim',
+    desc: 'Record your physical layout measurements once so autonomous parking hits center every run.',
+    bullets: [
+      'Set CALIBRATE_ONLY = true in parking_car.ino, open Serial Monitor (115200 baud), and place the car at Gate and Slots 1–3 to record GATE_FRONT_CM and SLOT_FRONT_CM[].',
+      'Confirm side ultrasonic reading exceeds OPENING_CM (30 cm) opposite an open bay and drops below 20 cm beside a divider wall.',
+      'Set CALIBRATE_ONLY = false, tune LEFT_TRIM / RIGHT_TRIM for straight tracking, and tune TURN_90_MS (or MPU6050 yaw target) for a crisp 90° turn.'
+    ],
+    tip: 'Log 5–10 runs per slot and tweak PARK_CM so the car stops cleanly inside the bay without touching the back wall.'
+  }
+];
+
+const MANUAL_STORAGE_KEY = 'esp32_autopark_manual_done_v1';
+let currentManualPhase = 'all';
+
+function getCompletedSteps() {
+  try {
+    return JSON.parse(localStorage.getItem(MANUAL_STORAGE_KEY) || '[]');
+  } catch {
+    return [];
+  }
+}
+
+function saveCompletedSteps(list) {
+  try {
+    localStorage.setItem(MANUAL_STORAGE_KEY, JSON.stringify(list));
+  } catch {
+    // ignore storage quota errors
+  }
+}
+
+function updateManualProgress(completedList) {
+  const count = completedList.length;
+  const total = ASSEMBLY_STEPS.length;
+  const pct = Math.round((count / total) * 100);
+  const textEl = document.getElementById('manual-progress-text');
+  const fillEl = document.getElementById('manual-progress-fill');
+  if (textEl) textEl.textContent = `${count} / ${total} Steps Complete (${pct}%)`;
+  if (fillEl) fillEl.style.width = `${pct}%`;
+}
+
+function renderAssemblyManual() {
+  const grid = document.getElementById('manual-steps-grid');
+  if (!grid) return;
+  const completed = getCompletedSteps();
+  const filtered = currentManualPhase === 'all'
+    ? ASSEMBLY_STEPS
+    : ASSEMBLY_STEPS.filter(s => s.phase === currentManualPhase);
+
+  grid.innerHTML = filtered.map(step => {
+    const isDone = completed.includes(step.num);
+    return `
+      <article class="card step-card ${isDone ? 'completed' : ''}" data-step="${step.num}">
+        <div class="step-head">
+          <div class="step-title-wrap">
+            <span class="step-num">${isDone ? '✓' : step.num}</span>
+            <div>
+              <span class="tag tag-cyan" style="margin-bottom:4px;">${step.badge}</span>
+              <h3 style="font-size:1rem;line-height:1.3;">${step.title}</h3>
+            </div>
+          </div>
+          <label class="step-check-label">
+            <input type="checkbox" class="step-checkbox" data-step-num="${step.num}" ${isDone ? 'checked' : ''} />
+            <span>Done</span>
+          </label>
+        </div>
+        <p class="step-body">${step.desc}</p>
+        <ul class="step-bullets">
+          ${step.bullets.map(b => `<li>${b}</li>`).join('')}
+        </ul>
+        <div class="step-tip"><strong>Pro Check:</strong> ${step.tip}</div>
+      </article>
+    `;
+  }).join('');
+
+  grid.querySelectorAll('.step-checkbox').forEach(cb => {
+    cb.addEventListener('change', () => {
+      const num = Number(cb.dataset.stepNum);
+      let list = getCompletedSteps();
+      if (cb.checked && !list.includes(num)) list.push(num);
+      if (!cb.checked) list = list.filter(x => x !== num);
+      saveCompletedSteps(list);
+      renderAssemblyManual();
+    });
+  });
+
+  updateManualProgress(completed);
+}
+
 // ---------------- 4. INSPECTOR UI ----------------------------------------
 function selectPart(key) {
   const info = PARTS_INFO[key];
@@ -680,7 +921,26 @@ document.addEventListener('DOMContentLoaded', () => {
   selectPart('esp32');
   renderBOM();
   renderWiring('car');
+  renderAssemblyManual();
   buildThreeScene();
+
+  // Assembly Manual phase filter & reset
+  document.querySelectorAll('[data-phase]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('[data-phase]').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      currentManualPhase = btn.dataset.phase;
+      renderAssemblyManual();
+    });
+  });
+
+  const resetManualBtn = document.getElementById('btn-reset-manual');
+  if (resetManualBtn) {
+    resetManualBtn.addEventListener('click', () => {
+      saveCompletedSteps([]);
+      renderAssemblyManual();
+    });
+  }
 
   // BOM Tier buttons
   document.querySelectorAll('[data-tier]').forEach(btn => {

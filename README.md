@@ -10,6 +10,7 @@ An interactive 3D engineering guide, low-cost BOM & cost optimizer, ESP32 pinout
 - **3D Engineering Renders:** Assembled robot view, exploded layer stack, and full L-shaped smart parking lot diorama with overhead 12 cm gantry sensors.
 - **Low-Cost BOM & Tier Calculator:** Compare **Recommended Precision** (`TB6612FNG + HC-SR04P + MPU6050 + LM2596`), **Ultra-Budget** (`MX1508`), and **Repo Exact Baseline** (`L298N`) in INR (`₹`) or USD (`$`).
 - **Component Placement & Wiring Guide:** GPIO pinouts for Car ESP32, Lot Controller ESP32, and upgrades (avoiding boot-strap pins 0, 2, 12, 15 and protecting 3.3V ECHO pins).
+- **Step-by-Step Assembly Manual:** Interactive 12-step build checklist inside the web app plus a printable [`ASSEMBLY_MANUAL.md`](ASSEMBLY_MANUAL.md).
 - **Use Cases:** Smart parking garages, warehouse AGVs, EV wireless charging alignment, hospital delivery carts, and STEM multi-bot testbeds.
 
 ## Quick Start

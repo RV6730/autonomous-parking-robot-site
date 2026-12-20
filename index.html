@@ -19,6 +19,7 @@
         <a href="#renders-3d">3D Renders</a>
         <a href="#components-bom">Components &amp; Cost</a>
         <a href="#wiring-placement">Placement &amp; Wiring</a>
+        <a href="#assembly-manual">Assembly Manual</a>
         <a href="#use-cases">Use Cases</a>
       </nav>
       <a href="#components-bom" class="btn btn-primary">Build Calculator</a>
@@ -366,6 +367,59 @@
             </div>
           </div>
         </div>
+      </div>
+    </section>
+
+    <!-- Step-by-Step Hardware Assembly Manual -->
+    <section id="assembly-manual">
+      <div class="container">
+        <div class="section-head">
+          <div>
+            <h2>Step-by-Step Hardware Assembly Manual</h2>
+            <p>Follow these 12 ordered steps to assemble the 4WD robot car, wire the 3.3V-safe sensors, build the 12 cm Smart Parking Lot gantry, and verify everything safely before powering on.</p>
+          </div>
+          <a href="ASSEMBLY_MANUAL.md" target="_blank" rel="noopener noreferrer" class="btn">Printable Markdown Manual ↗</a>
+        </div>
+
+        <div class="manual-tools-grid">
+          <div class="tool-pill-card">
+            <strong>Tools Needed</strong>
+            Small Phillips screwdriver, wire stripper, multimeter (for 3.3V check), double-sided foam tape &amp; zip ties.
+          </div>
+          <div class="tool-pill-card">
+            <strong>Power Prep</strong>
+            Keep 2× 18650 cells <em>removed</em> until Step 11. Never hot-plug motor wires while powered.
+          </div>
+          <div class="tool-pill-card">
+            <strong>3.3V Safety Parts</strong>
+            1 kΩ + 2 kΩ resistors per 5V HC-SR04 (or use 3.3V-native HC-SR04P) + 470–1000 µF electrolytic cap.
+          </div>
+          <div class="tool-pill-card">
+            <strong>Firmware Order</strong>
+            Flash <code>CALIBRATE_ONLY = true</code> first to confirm servo angles &amp; wall distances before driving.
+          </div>
+        </div>
+
+        <div class="card manual-topbar">
+          <div class="toolbar-group">
+            <button class="btn active" data-phase="all">All 12 Steps</button>
+            <button class="btn" data-phase="car">Robot Car (Steps 1–7)</button>
+            <button class="btn" data-phase="lot">Smart Lot &amp; Gantry (Steps 8–10)</button>
+            <button class="btn" data-phase="test">Testing &amp; Calibration (Steps 11–12)</button>
+          </div>
+          <div class="manual-progress-wrap">
+            <div class="manual-progress-label">
+              <span>Build Progress</span>
+              <strong id="manual-progress-text">0 / 12 Steps Complete</strong>
+            </div>
+            <div class="manual-progress-track">
+              <div class="manual-progress-fill" id="manual-progress-fill"></div>
+            </div>
+          </div>
+          <button class="btn" id="btn-reset-manual">Reset Checklist</button>
+        </div>
+
+        <div class="manual-steps-grid" id="manual-steps-grid"></div>
       </div>
     </section>
 
